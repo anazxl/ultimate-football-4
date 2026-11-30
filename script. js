@@ -1,0 +1,332 @@
+
+const canvas = document.getElementById("field");
+const ctx = canvas.getContext("2d");
+
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+
+const teams = [
+  "UF4 FC",
+  "Rubro Nova",
+  "Royal Estrella",
+  "Lobos United"
+];
+
+let phase = 0;
+let scoreA = 0;
+let scoreB = 0;
+let time = 60;
+let playing = false;
+let movement = null;
+let lastTime = 0;
+
+const player = { x: 250, y: 250, speed: 240 };
+const enemy = { x: 650, y: 250, speed: 125 };
+const ball = { x: 450, y: 250, vx: 0, vy: 0 };
+
+let keys = {};
+
+function startTournament() {
+  phase = 0;
+  menu.hidden = true;
+  game.hidden = false;
+  startMatch();
+}
+
+function startMatch() {
+  scoreA = 0;
+  scoreB = 0;
+  time = 60;
+  playing = true;
+
+  player.x = 250;
+  player.y = 250;
+  enemy.x = 650;
+  enemy.y = 250;
+
+  ball.x = 450;
+  ball.y = 250;
+  ball.vx = 0;
+  ball.vy = 0;
+
+  document.getElementById("score").textContent = "0 x 0";
+  document.getElementById("timer").textContent = "Tempo: 60";
+  document.getElementById("message").textContent =
+    "Partida iniciada! Faça gols!";
+
+  document.getElementById("phase").textContent =
+    phase === 0 ? "SEMIFINAL" : "FINAL";
+
+  document.getElementById("teamA").textContent = teams[0];
+  document.getElementById("teamB").textContent =
+    phase === 0 ? teams[1] : teams[2];
+
+  document.getElementById("nextButton").hidden = true;
+
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function move(direction) {
+  movement = direction;
+}
+
+function stop() {
+  movement = null;
+}
+
+document.addEventListener("keydown", event => {
+  keys[event.key.toLowerCase()] = true;
+
+  if (event.code === "Space") {
+    event.preventDefault();
+    kick();
+  }
+});
+
+document.addEventListener("keyup", event => {
+  keys[event.key.toLowerCase()] = false;
+});
+
+function kick() {
+  if (!playing) return;
+
+  const dx = ball.x - player.x;
+  const dy = ball.y - player.y;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance < 65) {
+    const angle = Math.atan2(dy, dx);
+
+    ball.vx = Math.cos(angle) * 550;
+    ball.vy = Math.sin(angle) * 550;
+
+    document.getElementById("message").textContent =
+      "⚽ Chute realizado!";
+  }
+}
+
+function update(dt) {
+  if (!playing) return;
+
+  let dx = 0;
+  let dy = 0;
+
+  if (keys["arrowup"] || keys["w"] || movement === "up") dy--;
+  if (keys["arrowdown"] || keys["s"] || movement === "down") dy++;
+  if (keys["arrowleft"] || keys["a"] || movement === "left") dx--;
+  if (keys["arrowright"] || keys["d"] || movement === "right") dx++;
+
+  const length = Math.hypot(dx, dy) || 1;
+
+  player.x += dx / length * player.speed * dt;
+  player.y += dy / length * player.speed * dt;
+
+  player.x = Math.max(30, Math.min(870, player.x));
+  player.y = Math.max(30, Math.min(470, player.y));
+
+  // Adversário acompanha a bola.
+  const ex = ball.x - enemy.x;
+  const ey = ball.y - enemy.y;
+  const distance = Math.hypot(ex, ey) || 1;
+
+  enemy.x += ex / distance * enemy.speed * dt;
+  enemy.y += ey / distance * enemy.speed * dt;
+
+  // Adversário chuta quando alcança a bola.
+  if (distance < 35) {
+    ball.vx = -300;
+    ball.vy = (250 - ball.y) * 1.2;
+  }
+
+  // Movimento da bola.
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  // Atrito.
+  ball.vx *= Math.pow(0.985, dt * 60);
+  ball.vy *= Math.pow(0.985, dt * 60);
+
+  // Bordas superiores e inferiores.
+  if (ball.y < 12 || ball.y > 488) {
+    ball.vy *= -0.8;
+    ball.y = Math.max(12, Math.min(488, ball.y));
+  }
+
+  // Gols.
+  if (ball.x < 12 && ball.y > 200 && ball.y < 300) {
+    scoreB++;
+    goal("Gol do adversário!");
+  }
+
+  if (ball.x > 888 && ball.y > 200 && ball.y < 300) {
+    scoreA++;
+    goal("GOOOOOOL! ⚽");
+  }
+
+  // Bola sai pelas laterais do campo.
+  if (ball.x < 12 || ball.x > 888) {
+    if (ball.y <= 200 || ball.y >= 300) {
+      ball.vx *= -0.8;
+      ball.x = Math.max(12, Math.min(888, ball.x));
+    }
+  }
+
+  document.getElementById("score").textContent =
+    scoreA + " x " + scoreB;
+}
+
+function goal(message) {
+  playing = false;
+
+  document.getElementById("message").textContent = message;
+
+  setTimeout(() => {
+    if (time > 0) {
+      resetPositions();
+      playing = true;
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+  }, 1200);
+}
+
+function resetPositions() {
+  player.x = 250;
+  player.y = 250;
+  enemy.x = 650;
+  enemy.y = 250;
+
+  ball.x = 450;
+  ball.y = 250;
+  ball.vx = 0;
+  ball.vy = 0;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 900, 500);
+
+  // Campo.
+  ctx.fillStyle = "#278448";
+  ctx.fillRect(0, 0, 900, 500);
+
+  // Faixas do gramado.
+  for (let i = 0; i < 9; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "#278448" : "#216f3b";
+    ctx.fillRect(i * 100, 0, 100, 500);
+  }
+
+  // Linhas.
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(5, 5, 890, 490);
+
+  ctx.beginPath();
+  ctx.moveTo(450, 5);
+  ctx.lineTo(450, 495);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(450, 250, 65, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Áreas.
+  ctx.strokeRect(5, 140, 130, 220);
+  ctx.strokeRect(765, 140, 130, 220);
+
+  // Gols.
+  ctx.strokeRect(0, 200, 15, 100);
+  ctx.strokeRect(885, 200, 15, 100);
+
+  // Jogadores.
+  drawPlayer(player.x, player.y, "#dfff45");
+  drawPlayer(enemy.x, enemy.y, "#ff4545");
+
+  // Bola.
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#222";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#222";
+  ctx.font = "bold 12px Arial";
+  ctx.fillText("⚽", ball.x - 8, ball.y + 4);
+}
+
+function drawPlayer(x, y, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 19, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function finishMatch() {
+  playing = false;
+
+  if (scoreA === scoreB) {
+    // Desempate demonstrativo por pênaltis.
+    scoreA++;
+  }
+
+  const won = scoreA > scoreB;
+
+  document.getElementById("message").textContent =
+    won ? "🏆 Você venceu a partida!" : "Você foi eliminado!";
+
+  if (won && phase === 0) {
+    document.getElementById("nextButton").hidden = false;
+  } else {
+    document.getElementById("nextButton").hidden = true;
+    document.getElementById("message").textContent +=
+      won ? " CAMPEÃO DO TORNEIO!" : "";
+  }
+}
+
+function nextMatch() {
+  phase = 1;
+  startMatch();
+}
+
+function loop(timestamp) {
+  if (!playing) {
+    draw();
+    return;
+  }
+
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.04);
+  lastTime = timestamp;
+
+  update(dt);
+  draw();
+
+  if (!playing) return;
+
+  time -= dt;
+
+  document.getElementById("timer").textContent =
+    "Tempo: " + Math.ceil(time);
+
+  if (time <= 0) {
+    time = 0;
+    finishMatch();
+    draw();
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function showInstructions() {
+  document.getElementById("menuMessage").textContent =
+    "Use WASD ou as setas para andar. Aproxime-se da bola e pressione ESPAÇO para chutar. No celular, use os controles na tela.";
+}
+
+draw();
