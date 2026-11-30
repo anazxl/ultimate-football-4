@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ultimate Football 4</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>⚽ ULTIMATE FOOTBALL 4</h1>
+  <p>O caminho até a taça!</p>
+</header>
+
+<main>
+  <section id="menu">
+    <h2>MENU PRINCIPAL</h2>
+    <button onclick="startTournament()">🏆 Jogar Torneio</button>
+    <button onclick="showInstructions()">🎮 Como jogar</button>
+    <p id="menuMessage"></p>
+  </section>
+
+  <section id="game" hidden>
+    <h2 id="phase">SEMIFINAL</h2>
+
+    <div class="scoreboard">
+      <span id="teamA">UF4 FC</span>
+      <strong id="score">0 x 0</strong>
+      <span id="teamB">Rivais</span>
+    </div>
+
+    <canvas id="field" width="900" height="500"></canvas>
+
+    <p id="timer">Tempo: 60</p>
+    <p id="message">Prepare-se para jogar!</p>
+
+    <div class="controls">
+      <button onpointerdown="move('up')" onpointerup="stop()" onpointerleave="stop()">⬆️</button>
+      <div>
+        <button onpointerdown="move('left')" onpointerup="stop()" onpointerleave="stop()">⬅️</button>
+        <button onpointerdown="move('down')" onpointerup="stop()" onpointerleave="stop()">⬇️</button>
+        <button onpointerdown="move('right')" onpointerup="stop()" onpointerleave="stop()">➡️</button>
+      </div>
+      <button onclick="kick()">⚽ CHUTAR</button>
+    </div>
+
+    <button id="nextButton" hidden onclick="nextMatch()">
+      PRÓXIMA FASE
+    </button>
+  </section>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
